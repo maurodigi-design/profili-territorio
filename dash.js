@@ -46,8 +46,18 @@
   function load(id) {
     if (store[id]) return;
     store[id] = { status: 'loading', data: [], columns: [] };
-    fetch('data/' + encodeURIComponent(id) + '.csv')
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    // I dati sono compressi (.csv.gz): si decomprimono nel browser.
+    // Se il server li ha gia' decompressi, si leggono cosi' come arrivano.
+    fetch('data/' + encodeURIComponent(id) + '.csv.gz')
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .then(function (buf) {
+        var b = new Uint8Array(buf);
+        if (b.length > 1 && b[0] === 0x1f && b[1] === 0x8b) {
+          var s = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+          return new Response(s).text();
+        }
+        return new TextDecoder('utf-8').decode(b);
+      })
       .then(function (txt) {
         var rows = d3.csvParse(txt);
         store[id] = { status: 'ok', data: rows, columns: rows.columns };
