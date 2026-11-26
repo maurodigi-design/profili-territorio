@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profili e competenze per territorio · Digivis</title>
+<meta name="description" content="Professioni CP2021 e competenze richieste negli annunci di lavoro Indeed e LinkedIn, per regione e provincia. Elaborazione Digivis.">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root {
+  --color-fg: #1b1a18; --color-fg-muted: #6f6a63; --color-bg: #f7f5f1; --color-panel: #ffffff;
+  --color-border-line: #e7e2da; --color-bad: #8e2626;
+  --cds-border: #e7e2da; --cds-chart-axis: #c9c3ba; --cds-chart-grid: #eeeae4;
+  --cds-surface-popover: #ffffff; --cds-text-secondary: #6f6a63;
+  --cds-shadow-popover: 0 8px 24px rgba(27, 26, 24, .12);
+  --cds-dur-slow: 300ms; --cds-ease-out: cubic-bezier(.2, .8, .2, 1);
+  --cds-font-size-body: 17px; --cds-pad-xs: 6px; --cds-pad-sm: 12px; --cds-radius: 18px;
+  --font-anthropic-sans: 'Crimson Text', 'EB Garamond', Garamond, Georgia, serif;
+  --font-anthropic-serif: 'Crimson Text', 'EB Garamond', Garamond, Georgia, serif;
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
+#dash-root { padding: 16px var(--dash-gutter, 24px) 32px; }
+.dash-skeleton { color: transparent !important; background: color-mix(in srgb, var(--color-fg) 7%, transparent); border-radius: 6px; }
+.pc-bars.dash-skeleton, .pc-chart.dash-skeleton, .pc-titoli-body.dash-skeleton { min-height: 8rem; }
+.pc-mini:empty { background: color-mix(in srgb, var(--color-fg) 4%, transparent); }
+</style>
+<script src="vendor/d3.min.js"></script>
+<script src="dash.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+#dash-root { --dash-gutter: clamp(16px, 3vw, 40px); }
+.pc { --pc-shadow: 0 1px 2px color-mix(in srgb, var(--color-fg) 5%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--color-fg) 12%, transparent);
+  font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg); max-width: 1200px; margin-inline: auto; display: flex; flex-direction: column; gap: clamp(28px, 4vw, 48px); line-height: 1.45; }
+.pc b, .pc strong { font-weight: 600; }
+.pc button, .pc select, .pc input { font-family: inherit; }
+
+/* ---------- top bar ---------- */
+.pc-topbar { position: sticky; top: 8px; z-index: 6; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.pc-pill { display: flex; align-items: center; gap: 4px; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; box-shadow: var(--pc-shadow); padding: 5px; min-width: 0; }
+.pc-brand { padding: 6px 16px 6px 10px; gap: 10px; white-space: nowrap; }
+.pc-brand svg { width: 26px; height: 26px; flex: none; }
+.pc-brand-name { font-family: var(--font-anthropic-serif); font-size: 22px; line-height: 1; }
+.pc-brand-sub { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--color-fg-muted); }
+.pc-nav { overflow-x: auto; scrollbar-width: none; flex: 1 1 auto; justify-content: flex-start; }
+.pc-nav::-webkit-scrollbar { display: none; }
+.pc-nav button { flex: none; font-size: 16px; color: var(--color-fg-muted); background: none; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.pc-nav button:hover { color: var(--color-fg); }
+.pc-nav button[aria-current=true] { background: var(--color-fg); color: var(--color-panel); }
+.pc-filter { padding: 5px 6px 5px 14px; gap: 8px; flex-wrap: wrap; border-radius: 26px; }
+.pc-filter label { font-size: 13px; color: var(--color-fg-muted); display: flex; align-items: center; gap: 6px; }
+.pc-filter select { font-size: 15px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 10px; max-width: 13rem; min-width: 0; }
+.pc-filter select:disabled { opacity: .5; }
+.pc-geo-reset { font-size: 13px; color: var(--color-panel); background: var(--color-fg); border: 0; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+
+/* ---------- hero ---------- */
+.pc-hero { position: relative; padding: clamp(24px, 6vw, 72px) 0 clamp(20px, 3vw, 32px); border-bottom: 1px solid var(--color-border-line); }
+.pc-hero-text { position: relative; z-index: 1; max-width: 46rem; }
+.pc-kicker { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--color-fg-muted); display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+.pc-kicker em { font-style: normal; font-family: var(--font-anthropic-serif); font-size: 18px; letter-spacing: 0; color: var(--pc-red); }
+.pc-hero h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(44px, 7.4vw, 92px); line-height: .98; letter-spacing: -.01em; margin: 0 0 18px; }
+.pc-take { margin: 0; color: var(--color-fg-muted); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; max-width: 40rem; }
+.pc .pc-take b { color: var(--color-fg); font-weight: 600; }
+.pc-period { margin: 10px 0 0; color: var(--color-fg-muted); font-size: 14px; }
+.pc-where { margin: 14px 0 0; font-size: 14px; color: var(--color-fg-muted); }
+.pc-where b { color: var(--color-fg); }
+.pc-contour { position: absolute; top: -10px; right: -2%; width: min(56%, 620px); height: calc(100% + 10px); pointer-events: none; }
+.pc-contour svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 860px) { .pc-contour { opacity: .35; width: 90%; } }
+
+/* ---------- KPI cards ---------- */
+.pc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 20px; }
+.pc-kpi { position: relative; overflow: hidden; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); box-shadow: var(--pc-shadow); padding: 22px 22px 0; display: flex; flex-direction: column; min-width: 0; }
+.pc-kpi::before { content: ""; position: absolute; top: 0; left: 22px; width: 40px; height: 3px; border-radius: 0 0 2px 2px; background: var(--pc-accent); }
+.pc-kpi-go { position: absolute; top: 18px; right: 18px; background: none; border: 0; color: var(--pc-accent); font-size: 20px; cursor: pointer; padding: 2px 6px; line-height: 1; }
+.pc-kpi-value { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(44px, 5vw, 60px); line-height: 1; font-variant-numeric: lining-nums tabular-nums; min-height: 1em; margin-top: 4px; }
+.pc-kpi-label { font-size: 18px; font-weight: 600; margin-top: 10px; }
+.pc-kpi-note { font-size: 14px; color: var(--color-fg-muted); margin-top: 4px; min-height: 1.4em; }
+.pc-mini { height: 48px; margin: 16px -22px 0; display: block; }
+.pc-mini svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- note ---------- */
+.pc-quote { margin: 0; padding: 4px 0 4px 18px; border-left: 2px solid var(--pc-red); max-width: 48rem; font-size: 16px; color: var(--color-fg-muted); line-height: 1.6; }
+.pc-quote b { color: var(--color-fg); }
+
+/* ---------- sections and cards ---------- */
+.pc-section { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 84px; }
+.pc-section-head { display: flex; flex-direction: column; gap: 4px; }
+.pc-section-head .pc-kicker { margin: 0; }
+.pc-section h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.05; margin: 0; }
+.pc-section > p, .pc-section-head p { margin: 0; color: var(--color-fg-muted); font-size: 16px; max-width: 46rem; }
+.pc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 20px; }
+.pc-grid-wide { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }
+@media (max-width: 900px) { .pc-grid-wide { grid-template-columns: minmax(0, 1fr); } }
+.pc-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); box-shadow: var(--pc-shadow); padding: clamp(18px, 2.2vw, 26px); min-width: 0; }
+.pc-card h3 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(22px, 2.2vw, 27px); line-height: 1.1; margin: 0; }
+.pc-card .pc-note { font-size: 15px; color: var(--color-fg-muted); margin: 6px 0 18px; }
+.pc-sub-h { font-family: var(--font-anthropic-serif); font-size: 21px; font-weight: 400; margin: 26px 0 2px; }
+.pc-area-info b { font-weight: 600; color: var(--color-fg); }
+
+/* ---------- bars: label | bar + value ---------- */
+.pc-bars { display: flex; flex-direction: column; gap: 9px; min-height: 6rem; }
+.pc-bar { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: 15px; border-radius: 6px; }
+.pc-bar-lab { min-width: 0; text-align: right; }
+.pc-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc-bar-sub { font-size: 12.5px; color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.pc-bar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pc-bar-fill { height: 14px; border-radius: 2px; flex: none; min-width: 2px; }
+.pc-bar-val { color: var(--color-fg-muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-bar.pc-on .pc-bar-label { font-weight: 600; }
+.pc-bar.pc-click { cursor: pointer; }
+.pc-bar.pc-click:hover .pc-bar-label { text-decoration: underline; text-underline-offset: 3px; }
+.pc-bar.pc-dim { opacity: .38; }
+@media (max-width: 520px) {
+  .pc-bar { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
+  .pc-bar-lab { text-align: left; }
+}
+
+/* ---------- controls ---------- */
+.pc-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+.pc-seg { display: inline-flex; background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px; gap: 2px; }
+.pc-seg button { font-size: 15px; color: var(--color-fg-muted); background: none; border: 0; border-radius: 999px; padding: 4px 14px; cursor: pointer; }
+.pc-seg button[aria-pressed=true] { background: var(--color-fg); color: var(--color-panel); }
+.pc-tools input, .pc-picker select { font-size: 16px; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 7px 14px; min-width: 0; }
+.pc-tools input { flex: 1 1 14rem; }
+.pc-chip { font-size: 14px; color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.pc-picker { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.pc-picker select { flex: 1 1 18rem; max-width: 42rem; }
+.pc-picker-info { font-size: 15px; color: var(--color-fg-muted); }
+
+/* ---------- table ---------- */
+.pc-tablebox { max-height: 32rem; overflow: auto; margin: 0 -6px; }
+.pc-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: lining-nums tabular-nums; }
+.pc-table th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: 400; padding: 0; border-bottom: 1px solid var(--color-fg); z-index: 1; }
+.pc-table th button { all: unset; cursor: pointer; display: block; padding: 6px 8px; white-space: nowrap; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--color-fg-muted); }
+.pc-table th[aria-sort] button { color: var(--color-fg); }
+.pc-table td { padding: 8px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+.pc-table td.pc-num { text-align: right; white-space: nowrap; }
+.pc-table tbody tr { cursor: pointer; }
+.pc-table tbody tr:hover td { background: var(--color-bg); }
+.pc-table tbody tr.pc-sel td { background: var(--color-bg); font-weight: 600; }
+.pc-cellbar { display: inline-block; height: 8px; border-radius: 2px; background: var(--pc-accent-tab); opacity: .75; margin-right: 8px; vertical-align: middle; }
+.pc-code { color: var(--color-fg-muted); white-space: nowrap; }
+@media (max-width: 700px) { .pc-hide-narrow { display: none; } }
+
+/* ---------- daily chart, legend, tooltip ---------- */
+.pc-chart { position: relative; min-height: 240px; }
+.pc-legend { display: flex; gap: 18px; font-size: 14px; color: var(--color-fg-muted); margin-bottom: 10px; }
+.pc-legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--sw); vertical-align: -1px; }
+.pc-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: 10px; box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: 14px; white-space: nowrap; z-index: 2; }
+.pc-tip .pc-tip-h { color: var(--cds-text-secondary); margin-bottom: 2px; }
+.pc-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+/* ---------- titles ---------- */
+.pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-tag { font-size: 15px; background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 3px 12px; max-width: 100%; overflow-wrap: anywhere; }
+.pc-tgroup { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.pc-tgroup + .pc-tgroup { border-top: 1px solid var(--color-border-line); margin-top: 10px; }
+.pc-tgroup-h { font-size: 15px; font-weight: 600; }
+.pc-tgroup-h span { color: var(--color-fg-muted); font-weight: 400; }
+.pc-altri { font-size: 14px; color: var(--color-fg-muted); margin: 0; font-style: italic; }
+.pc-titoli-cell { color: var(--color-fg-muted); min-width: 12rem; font-style: italic; }
+
+/* ---------- states, footer ---------- */
+.pc-empty { font-size: 15px; color: var(--color-fg-muted); font-style: italic; }
+.pc-fail { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: inherit; font-size: 14px; color: var(--color-fg-muted); }
+.pc-fail::before { content: ""; width: .375rem; height: .375rem; border-radius: 50%; background: var(--color-bad); }
+.pc [data-dash-source-state=empty] { color: transparent; }
+.pc [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+.pc-foot { border-top: 1px solid var(--color-border-line); padding: 18px 0 8px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 14px; color: var(--color-fg-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .pc-kpi, .pc-card { transition: box-shadow var(--cds-dur-slow) var(--cds-ease-out); }
+}
+</style>
+
+
+<div class="pc" lang="it">
+  <div class="pc-topbar" id="barra">
+    <div class="pc-pill pc-brand" aria-hidden="true">
+      <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="13" cy="13" r="11.5"/><circle cx="13" cy="13" r="8"/><circle cx="13" cy="13" r="4.5"/><circle cx="13" cy="13" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span class="pc-brand-name">Profili</span><span class="pc-brand-sub">e competenze</span>
+    </div>
+    <nav class="pc-pill pc-nav" aria-label="Sezioni">
+      <button data-go="intro">Panoramica</button>
+      <button data-go="territorio">Dove</button>
+      <button data-go="professioni">Professioni</button>
+      <button data-go="competenze">Competenze</button>
+      <button data-go="aree">Aree</button>
+      <button data-go="chi-cerca">Chi cerca</button>
+      <button data-go="contratti">Contratti</button>
+      <button data-go="giorni">Quando</button>
+    </nav>
+    <div class="pc-pill pc-filter" id="filtro" role="group" aria-label="Filtro territoriale">
+      <label>Regione <select class="pc-reg-sel" aria-label="Regione" data-source="panoramica"></select></label>
+      <label>Provincia <select class="pc-prov-sel" aria-label="Provincia" data-source="panoramica"></select></label>
+      <button class="pc-geo-reset" hidden>Tutta Italia ×</button>
+    </div>
+  </div>
+
+  <header class="pc-hero" id="intro">
+    <div class="pc-contour" aria-hidden="true"></div>
+    <div class="pc-hero-text">
+      <p class="pc-kicker">Tavola <em>01</em></p>
+      <h1>Profili e competenze per territorio</h1>
+      <p class="pc-take"><span class="pc-where-txt">In Italia</span> la professione più cercata è <b class="dash-skeleton pc-top-prof" data-field="professione">—</b> con <b class="dash-skeleton pc-top-n" data-field="annunci">—</b> annunci; in media ogni annuncio richiede <b class="dash-skeleton pc-pan" data-source="panoramica" data-field="hard_medie">—</b> competenze tecniche e <b class="dash-skeleton pc-pan" data-source="panoramica" data-field="soft_medie">—</b> trasversali. L'area tecnica più citata è <b class="dash-skeleton pc-top-area" data-field="macro">—</b>, presente nel <b class="dash-skeleton pc-top-area-q" data-field="quota">—</b> degli annunci.</p>
+      <p class="pc-period">Annunci Indeed e LinkedIn pubblicati tra il <span class="dash-skeleton pc-pan" data-source="panoramica" data-field="data_inizio">—</span> e il <span class="dash-skeleton pc-pan" data-source="panoramica" data-field="data_fine">—</span> (quasi tutti tra settembre e ottobre 2026), classificati con la CP2021 Istat.</p>
+      <p class="pc-where">Stai guardando: <b class="pc-area-name">Italia</b></p>
+    </div>
+  </header>
+
+  <div class="pc-kpis" id="kpi">
+    <div class="pc-kpi" data-acc="3">
+      <button class="pc-kpi-go" data-go="giorni" aria-label="Vai a Quando">→</button>
+      <div class="pc-kpi-value dash-skeleton pc-pan" data-source="panoramica" data-field="annunci">—</div>
+      <div class="pc-kpi-label">Annunci analizzati</div>
+      <div class="pc-kpi-note"><span class="pc-pan" data-source="panoramica" data-field="aziende">—</span> aziende<span class="pc-kpi-prov"> · <span class="pc-pan" data-source="panoramica" data-field="province">—</span> province</span></div>
+      <div class="pc-mini pc-mini-giorni" data-source="giornaliero"></div>
+    </div>
+    <div class="pc-kpi" data-acc="4">
+      <button class="pc-kpi-go" data-go="professioni" aria-label="Vai a Professioni">→</button>
+      <div class="pc-kpi-value dash-skeleton pc-pan" data-source="panoramica" data-field="professioni_5">—</div>
+      <div class="pc-kpi-label">Professioni CP2021</div>
+      <div class="pc-kpi-note">a 5 cifre · <span class="pc-pan" data-source="panoramica" data-field="professioni_4">—</span> a 4 cifre</div>
+      <div class="pc-mini pc-mini-gruppi" data-source="italia"></div>
+    </div>
+    <div class="pc-kpi" data-acc="0">
+      <button class="pc-kpi-go" data-go="aree" aria-label="Vai ad Aree">→</button>
+      <div class="pc-kpi-value dash-skeleton pc-pan" data-source="panoramica" data-field="hard_medie">—</div>
+      <div class="pc-kpi-label">Hard skill per annuncio</div>
+      <div class="pc-kpi-note">media, su <span class="pc-pan" data-source="panoramica" data-field="cat_hard">—</span> voci in <span class="pc-pan" data-source="panoramica" data-field="macro_hard">—</span> aree</div>
+      <div class="pc-mini pc-mini-aree" data-source="italia_categorie"></div>
+    </div>
+    <div class="pc-kpi" data-acc="1">
+      <button class="pc-kpi-go" data-go="competenze" aria-label="Vai a Competenze">→</button>
+      <div class="pc-kpi-value dash-skeleton pc-pan" data-source="panoramica" data-field="soft_medie">—</div>
+      <div class="pc-kpi-label">Soft skill per annuncio</div>
+      <div class="pc-kpi-note">media su <span class="pc-pan" data-source="panoramica" data-field="cat_soft">—</span> voci · più <span class="pc-pan" data-source="panoramica" data-field="opz_medie">—</span> opzionali</div>
+      <div class="pc-mini pc-mini-soft" data-source="italia"></div>
+    </div>
+  </div>
+
+  <p class="pc-quote"><b>Come leggere la dashboard.</b> Il filtro in alto restringe ogni tavola alla regione o alla provincia scelta. Le percentuali sono quote di annunci: un annuncio cita più competenze, quindi le quote non sommano a 100%. Le classifiche di una professione compaiono da 10 annunci in su nell'area; i titoli degli annunci e la classificazione delle competenze sono nazionali. Gli annunci senza provincia (<span class="pc-pan" data-source="panoramica" data-field="senza_provincia">—</span> nell'area) contano solo nei totali regionali.</p>
+
+  <section class="pc-section" id="territorio">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>02</em></p><h2>Dove</h2><p>Clicca una regione o una provincia per filtrare tutta la dashboard.</p></div>
+    <div class="pc-grid-wide">
+      <div class="pc-card" id="regioni">
+        <h3>Annunci per regione</h3>
+        <p class="pc-note">Annunci e quota sul totale nazionale</p>
+        <div class="pc-bars dash-skeleton" id="regioni-bars" data-source="per_regione"></div>
+      </div>
+      <div class="pc-card" id="province">
+        <h3 class="pc-prov-title">Le 20 province con più annunci</h3>
+        <p class="pc-note">Annunci e quota sul totale dell'area mostrata; esclusi gli annunci senza provincia</p>
+        <div class="pc-bars dash-skeleton" id="province-bars" data-source="territorio"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="professioni">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>03</em></p><h2>Le professioni richieste</h2></div>
+    <div class="pc-tools">
+      <span class="pc-seg pc-seg-lvl" role="group" aria-label="Livello CP2021"><button data-lvl="5 cifre">5 cifre</button><button data-lvl="4 cifre">4 cifre</button></span>
+      <span class="pc-picker-info">Clicca un grande gruppo per filtrare la tabella, una professione per vederne titoli e competenze.</span>
+    </div>
+    <div class="pc-grid-wide">
+      <div class="pc-card" id="gruppi">
+        <h3>Annunci per grande gruppo CP2021</h3>
+        <p class="pc-note">Numero di annunci nell'area; tra parentesi le professioni presenti al livello scelto</p>
+        <div class="pc-bars dash-skeleton" id="gruppi-bars" data-source="italia"></div>
+      </div>
+      <div class="pc-card" id="tabella">
+        <h3>Professioni per numero di annunci</h3>
+        <p class="pc-note">«Titoli» sono i primi titoli di annuncio (rilevati a livello nazionale); Hard e Soft: medie per annuncio; «area principale» è l'area di hard skill citata nel maggior numero di annunci</p>
+        <div class="pc-tools">
+          <input class="pc-search" type="search" placeholder="Cerca professione, codice, titolo o competenza…" aria-label="Cerca professione">
+          <button class="pc-chip pc-gruppo-chip" hidden></button>
+        </div>
+        <div class="pc-tablebox">
+          <table class="pc-table" data-source="italia" data-row-key="chiave">
+            <thead><tr>
+              <th data-field="codice"><button data-k="codice">Codice</button></th>
+              <th data-field="professione"><button data-k="professione">Professione</button></th>
+              <th data-field="titoli_principali"><button data-k="titoli_principali">Titoli negli annunci</button></th>
+              <th data-field="annunci"><button data-k="annunci">Annunci</button></th>
+              <th class="pc-hide-narrow" data-field="aziende"><button data-k="aziende">Aziende</button></th>
+              <th class="pc-hide-narrow" data-field="hard_medie"><button data-k="hard_medie">Hard</button></th>
+              <th class="pc-hide-narrow" data-field="soft_medie"><button data-k="soft_medie">Soft</button></th>
+              <th class="pc-hide-narrow" data-field="area_principale"><button data-k="area_principale">Area tecnica principale</button></th>
+              <th class="pc-hide-narrow" data-field="hard_principale"><button data-k="hard_principale">Hard skill principale</button></th>
+              <th class="pc-hide-narrow" data-field="soft_principale"><button data-k="soft_principale">Soft skill principale</button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="competenze">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>04</em></p><h2>Titoli e competenze per professione</h2></div>
+    <div class="pc-picker">
+      <select class="pc-select" aria-label="Professione" data-source="italia"></select>
+      <span class="pc-picker-info"><span class="pc-info-all"><span class="pc-pan" data-source="panoramica" data-field="annunci">—</span> annunci nell'area</span><span class="pc-info-one" hidden><span class="pc-info-n" data-field="annunci">—</span> annunci nell'area · codice <span class="pc-info-code" data-field="codice">—</span></span><span class="pc-info-none" hidden>nessun annuncio di questa professione nell'area</span></span>
+    </div>
+    <div class="pc-card" id="titoli">
+      <h3>Titoli degli annunci</h3>
+      <p class="pc-note pc-titoli-note">I titoli più frequenti con cui la professione compare negli annunci di tutta Italia, in ordine di numero di annunci</p>
+      <div class="pc-titoli-body dash-skeleton" data-source="titoli"></div>
+    </div>
+    <p class="pc-skills-note">Quota di annunci dell'area che citano ciascuna competenza.</p>
+    <div class="pc-grid">
+      <div class="pc-card" id="hard"><h3>Hard skill</h3><p class="pc-note">Competenze tecniche e di mestiere, con area e sottocategoria</p><div class="pc-bars pc-skills dash-skeleton" data-tipo="Hard skill" data-source="italia catalogo_competenze"></div></div>
+      <div class="pc-card" id="soft"><h3>Soft skill</h3><p class="pc-note">Competenze trasversali</p><div class="pc-bars pc-skills dash-skeleton" data-tipo="Soft skill" data-source="italia catalogo_competenze"></div></div>
+      <div class="pc-card" id="opzionali"><h3>Opzionali</h3><p class="pc-note">Software, lingue, patenti, albi e abilitazioni, con categoria</p><div class="pc-bars pc-skills dash-skeleton" data-tipo="Opzionale" data-source="italia catalogo_competenze"></div></div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="aree">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>05</em></p><h2>Aree di competenza</h2></div>
+    <div class="pc-tools">
+      <span class="pc-seg pc-seg-area" role="group" aria-label="Tipo di competenza"><button data-ta="Hard skill">Hard skill</button><button data-ta="Opzionale">Opzionali</button></span>
+      <span class="pc-picker-info pc-area-info">Per <b class="pc-area-all">tutte le professioni</b><b class="pc-area-prof" data-field="professione" hidden>—</b>; la professione si sceglie più su o dalla tabella.</span>
+    </div>
+    <p>Quota di annunci dell'area che citano almeno una competenza di ciascuna area. Clicca un'area per vederne le sottocategorie e le competenze.</p>
+    <div class="pc-grid-wide">
+      <div class="pc-card" id="aree-macro">
+        <h3>Aree</h3>
+        <p class="pc-note pc-aree-note">Classificazione delle hard skill</p>
+        <div class="pc-bars dash-skeleton" id="aree-bars" data-source="italia_categorie"></div>
+      </div>
+      <div class="pc-card" id="aree-dettaglio">
+        <h3 class="pc-area-h">Sottocategorie</h3>
+        <p class="pc-note">Quota di annunci con almeno una competenza della sottocategoria</p>
+        <div class="pc-bars dash-skeleton" id="sotto-bars" data-source="italia_categorie"></div>
+        <h4 class="pc-sub-h">Competenze dell'area</h4>
+        <p class="pc-note pc-area-skills-note">Le 15 più citate</p>
+        <div class="pc-bars dash-skeleton" id="area-skills" data-source="italia catalogo_competenze"></div>
+        <div class="pc-raccordo">
+          <h4 class="pc-sub-h">Opzionali collegate all'area</h4>
+          <p class="pc-note">Software, qualifiche e abilitazioni che il file delle opzionali raccorda a questa area</p>
+          <div class="pc-bars dash-skeleton" id="raccordo-bars" data-source="italia catalogo_competenze"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="chi-cerca">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>06</em></p><h2>Chi cerca una competenza</h2></div>
+    <div class="pc-picker">
+      <select class="pc-skill-select" aria-label="Competenza" data-source="italia catalogo_competenze"></select>
+      <span class="pc-picker-info"><span class="pc-skill-mac" data-source="catalogo_competenze" data-field="macro" data-where="competenza=Monitoraggio">—</span><span class="pc-skill-sep"> › </span><span class="pc-skill-sot" data-source="catalogo_competenze" data-field="sotto" data-where="competenza=Monitoraggio">—</span> · citata in <span class="pc-skill-n" data-field="annunci">—</span> annunci dell'area (<span class="pc-skill-q" data-field="quota">—</span> del totale)</span>
+    </div>
+    <div class="pc-card" id="chi-cerca-card">
+      <h3 class="pc-chi-h">Le 10 professioni (5 cifre) che la citano di più</h3>
+      <p class="pc-note">La barra è la quota degli annunci con questa competenza; tra parentesi quanti annunci di quella professione la citano. Clicca per vedere tutte le competenze della professione.</p>
+      <div class="pc-bars dash-skeleton" id="chi-cerca-bars" data-source="italia"></div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="contratti">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>07</em></p><h2>Contratti e livelli</h2></div>
+    <p>Quota di annunci dell'area per voce. Un annuncio può indicare più tipi di contratto, quindi le quote non sommano a 100%.</p>
+    <div class="pc-grid">
+      <div class="pc-card" id="tipo-contratto"><h3>Tipo di contratto</h3><p class="pc-note">Dal campo job_type</p><div class="pc-bars pc-dim-bars dash-skeleton" data-dim="Tipo di contratto" data-source="contratti"></div></div>
+      <div class="pc-card" id="livello"><h3>Livello di esperienza</h3><p class="pc-note">Dal campo job_level, indicato quasi solo su LinkedIn</p><div class="pc-bars pc-dim-bars dash-skeleton" data-dim="Livello" data-source="contratti"></div></div>
+    </div>
+  </section>
+
+  <section class="pc-section" id="giorni">
+    <div class="pc-section-head"><p class="pc-kicker">Tavola <em>08</em></p><h2>Quando</h2></div>
+    <div class="pc-card">
+      <h3>Annunci per giorno di pubblicazione</h3>
+      <p class="pc-note">Dal 1° settembre 2026; altri <span class="pc-pan" data-source="panoramica" data-field="prima_settembre">—</span> annunci dell'area hanno date precedenti</p>
+      <div class="pc-legend"><span class="pc-lg0">Indeed</span><span class="pc-lg1">LinkedIn</span></div>
+      <div class="pc-chart dash-skeleton" id="giorni-chart" data-source="giornaliero"></div>
+    </div>
+  </section>
+
+  <footer class="pc-foot"><span>Fonte: elaborazione Digivis su annunci Indeed e LinkedIn (database del 2 novembre 2026)</span><span>Classificazione delle professioni: Istat CP2021</span></footer>
+</div>
+
+<script>
+dash.calc('per_regione', {
+  inputs: ['territorio'],
+  title: 'Annunci per regione',
+  description: 'Somma degli annunci delle province di ciascuna regione, compresi quelli senza provincia.',
+  fn: (territorio) => {
+    const by = {};
+    for (const r of territorio) by[r.regione] = (by[r.regione] || 0) + Number(r.annunci);
+    const tot = Object.values(by).reduce((s, v) => s + v, 0);
+    return Object.entries(by).map(([regione, annunci]) => ({ regione, annunci, quota: annunci / tot })).sort((a, b) => b.annunci - a.annunci);
+  },
+});
+</script>
+
+<script>
+(() => {
+  // Soglia scelta nel calcolo dei dati: sotto questo numero di annunci in un'area le classifiche di competenze di una professione non sono calcolate.
+  const MINP = 10;
+  const nf = new Intl.NumberFormat('it-IT');
+  const nf1 = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pf = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 0 });
+  const pf1 = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pfx = (v) => (v < 0.01 ? pf1 : pf).format(v);
+  const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+  const fmtDay = (s) => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MESI[d.getUTCMonth()]; };
+  const fmtDayLong = (s) => { const d = new Date(s + 'T00:00:00Z'); return d.getUTCDate() + ' ' + MESI[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  const enc = (s) => String(s).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+  const root = document.querySelector('.pc');
+  const $ = (s) => root.querySelector(s);
+  const $$ = (s) => root.querySelectorAll(s);
+  const failNode = () => Object.assign(document.createElement('div'), { className: 'pc-fail', textContent: 'Failed to load' });
+  const fail = (el) => { el.classList.remove('dash-skeleton'); el.replaceChildren(failNode()); };
+  const clearEl = (el) => { el.replaceChildren(); el.classList.add('dash-skeleton'); };
+  const emptyMsg = (el, txt) => { el.classList.remove('dash-skeleton'); el.replaceChildren(Object.assign(document.createElement('div'), { className: 'pc-empty', textContent: txt })); };
+  const P = () => Object.assign({ livello: '5 cifre', cp: 'tutte', skill: 'Monitoraggio', tipo_area: 'Hard skill', area: null, regione: null, provincia: null, gruppo: null },
+    Object.fromEntries(Object.entries(dash.params()).filter(([, v]) => v !== null && v !== undefined && v !== '')));
+
+  // ---------- area and its data ----------
+  const REG = () => P().regione || 'Tutte';
+  const PRV = () => (P().regione && P().provincia) || 'Tutte';
+  const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const dsId = (tab) => (REG() === 'Tutte' ? (tab === 'categorie' ? 'italia_categorie' : 'italia') : 'r_' + slug(REG()));
+  const cache = new WeakMap();
+  // rows of one table of the area's file, for the province chosen (or the whole region / Italy)
+  function T(tab) {
+    const id = dsId(tab), d = dash.data(id), pv = PRV();
+    if (d.status !== 'ok') return { id, status: d.status, rows: [] };
+    let m = cache.get(d.data); if (!m) { m = new Map(); cache.set(d.data, m); }
+    const k = tab + '|' + pv;
+    if (!m.has(k)) m.set(k, d.data.filter((r) => r.tabella === tab && r.provincia === pv));
+    return { id, status: 'ok', rows: m.get(k) };
+  }
+  const areaWhere = () => 'regione=' + enc(REG()) + '&provincia=' + enc(PRV());
+  const areaName = () => (PRV() !== 'Tutte' ? 'provincia di ' + PRV() + ' (' + REG() + ')' : REG() !== 'Tutte' ? REG() : 'Italia');
+  const areaIn = () => (PRV() !== 'Tutte' ? 'Nella provincia di ' + PRV() : REG() !== 'Tutte' ? 'In ' + REG() : 'In Italia');
+  const setSrc = (el, ids) => { if (el.dataset.source !== ids) el.dataset.source = ids; };
+  const go = (id) => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); dash.setLink(id); } };
+  $$('.pc-nav button, .pc-kpi-go').forEach((b) => b.addEventListener('click', () => { go(b.dataset.go); if (b.closest('.pc-nav')) b.setAttribute('aria-current', 'true'); }));
+  root.style.setProperty('--pc-red', dash.colors[7]);
+  root.style.setProperty('--pc-accent-tab', dash.colors[3]);
+  $$('.pc-kpi').forEach((k) => k.style.setProperty('--pc-accent', dash.colors[Number(k.dataset.acc)]));
+
+  // ---------- filter bar ----------
+  const regSel = $('.pc-reg-sel'), provSel = $('.pc-prov-sel'), geoReset = $('.pc-geo-reset');
+  regSel.addEventListener('change', () => dash.setParams({ regione: regSel.value || null, provincia: null, gruppo: null }));
+  provSel.addEventListener('change', () => dash.setParams({ provincia: provSel.value || null, gruppo: null }));
+  geoReset.addEventListener('click', () => dash.setParams({ regione: null, provincia: null, gruppo: null }));
+  function drawFilter() {
+    const d = dash.data('panoramica');
+    const rows = d.status === 'ok' ? d.data : [];
+    const regs = rows.filter((r) => r.regione !== 'Tutte' && r.provincia === 'Tutte').sort((a, b) => a.regione.localeCompare(b.regione, 'it'));
+    const optsR = [new Option('Tutta Italia', '')].concat(regs.map((r) => new Option(r.regione + ' (' + nf.format(Number(r.annunci)) + ')', r.regione)));
+    if (regSel.options.length !== optsR.length) regSel.replaceChildren(...optsR);
+    regSel.value = REG() === 'Tutte' ? '' : REG();
+    const provs = rows.filter((r) => r.regione === REG() && r.provincia !== 'Tutte').sort((a, b) => a.provincia.localeCompare(b.provincia, 'it'));
+    provSel.replaceChildren(new Option(REG() === 'Tutte' ? 'Scegli prima una regione' : 'Tutte le province', ''), ...provs.map((r) => new Option(r.provincia + ' (' + nf.format(Number(r.annunci)) + ')', r.provincia)));
+    provSel.disabled = REG() === 'Tutte';
+    provSel.value = PRV() === 'Tutte' ? '' : PRV();
+    geoReset.hidden = REG() === 'Tutte';
+    $('.pc-area-name').textContent = areaName();
+    $('.pc-where-txt').textContent = areaIn();
+    $$('.pc-kpi-prov').forEach((el) => { el.hidden = PRV() !== 'Tutte'; });
+  }
+
+  // ---------- simple marks from the area's overview row ----------
+  const fmtField = { annunci: nf.format, professioni_5: nf.format, professioni_4: nf.format, aziende: nf.format, province: nf.format, senza_provincia: nf.format, prima_settembre: nf.format, cat_hard: nf.format, cat_soft: nf.format, macro_hard: nf.format, hard_medie: nf1.format, soft_medie: nf1.format, opz_medie: nf1.format };
+  function fillPan() {
+    const d = dash.data('panoramica');
+    const row = d.status === 'ok' ? d.data.find((r) => r.regione === REG() && r.provincia === PRV()) : null;
+    const w = areaWhere();
+    for (const el of $$('.pc-pan')) {
+      el.dataset.where = w;
+      const f = el.dataset.field;
+      if (row) {
+        const v = row[f];
+        el.textContent = f.startsWith('data_') ? fmtDayLong(v) : (fmtField[f] ? fmtField[f](Number(v)) : v);
+        el.classList.remove('dash-skeleton');
+      } else {
+        el.textContent = '—';
+        el.classList.toggle('dash-skeleton', d.status === 'loading');
+      }
+    }
+    const sp = $('.pc-senza-prov-note');
+    if (sp) sp.hidden = !row || PRV() !== 'Tutte' || Number(row.senza_provincia) === 0;
+  }
+
+  // ---------- bars helper ----------
+  function drawBars(el, items, { color, onClick, dimmed, max } = {}) {
+    el.classList.remove('dash-skeleton');
+    const m = max || Math.max(1e-9, ...items.map((d) => d.v));
+    el.replaceChildren(...items.map((d) => {
+      const row = document.createElement('div');
+      row.className = 'pc-bar' + (onClick ? ' pc-click' : '') + (dimmed && dimmed(d) ? ' pc-dim' : '') + (d.on ? ' pc-on' : '');
+      const labBox = document.createElement('div'); labBox.className = 'pc-bar-lab';
+      const lab = document.createElement('div'); lab.className = 'pc-bar-label'; lab.textContent = d.label; lab.title = d.label;
+      labBox.append(lab);
+      if (d.sub) labBox.append(Object.assign(document.createElement('div'), { className: 'pc-bar-sub', textContent: d.sub, title: d.sub }));
+      const barRow = document.createElement('div'); barRow.className = 'pc-bar-row';
+      const fill = document.createElement('div'); fill.className = 'pc-bar-fill';
+      fill.style.width = 'calc((100% - 7.5rem) * ' + Math.min(1, d.v / m).toFixed(4) + ')'; fill.style.background = color;
+      const val = document.createElement('div'); val.className = 'pc-bar-val'; val.textContent = d.text;
+      barRow.append(fill, val);
+      row.append(labBox, barRow);
+      if (onClick) {
+        row.tabIndex = 0; row.setAttribute('role', 'button');
+        row.addEventListener('click', () => onClick(d));
+        row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(d); } });
+      }
+      return row;
+    }));
+  }
+
+  // ---------- mini charts in the headline cards ----------
+  function mini(el, vals, colorIdx) {
+    const W = Math.max(160, el.clientWidth || 260), H = 48;
+    el.replaceChildren();
+    if (!vals.length) return;
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', '100%').attr('preserveAspectRatio', 'none');
+    const x = d3.scaleBand(d3.range(vals.length), [0, W]).paddingInner(vals.length > 30 ? 0.25 : 0.12);
+    const y = d3.scaleLinear([0, d3.max(vals) || 1], [0, H - 4]);
+    svg.selectAll('rect').data(vals).join('rect').attr('x', (_, i) => x(i)).attr('width', x.bandwidth())
+      .attr('y', (v) => H - Math.max(1.5, y(v))).attr('height', (v) => Math.max(1.5, y(v))).attr('fill', dash.colors[colorIdx]).attr('fill-opacity', 0.7);
+  }
+  function drawMini() {
+    const gEl = $('.pc-mini-giorni');
+    const d = dash.data('giornaliero');
+    if (gEl) mini(gEl, d.status === 'ok' ? d.data.filter((r) => r.regione === REG() && r.provincia === PRV() && r.data >= '2026-09-01').sort((a, b) => a.data.localeCompare(b.data)).map((r) => Number(r.totale)) : [], 3);
+    const grEl = $('.pc-mini-gruppi'), g = T('gruppi');
+    if (grEl) { setSrc(grEl, g.id); mini(grEl, g.rows.filter((r) => r.livello === '5 cifre').sort((a, b) => a.gruppo.localeCompare(b.gruppo)).map((r) => Number(r.annunci)), 4); }
+    const aEl = $('.pc-mini-aree'), c = T('categorie');
+    if (aEl) { setSrc(aEl, c.id); mini(aEl, c.rows.filter((r) => r.cp === 'tutte' && r.tipo === 'Hard skill' && r.livello_cat === 'macro').map((r) => Number(r.annunci)).sort((a, b) => b - a), 0); }
+    const sEl = $('.pc-mini-soft'), s = T('competenze');
+    if (sEl) { setSrc(sEl, s.id); mini(sEl, s.rows.filter((r) => r.cp === 'tutte' && r.tipo === 'Soft skill').map((r) => Number(r.annunci)).sort((a, b) => b - a), 1); }
+  }
+
+  // ---------- hero contour lines (decoration) ----------
+  let contourDone = false;
+  function drawContour() {
+    const box = $('.pc-contour');
+    if (!box || contourDone) return;
+    contourDone = true;
+    const W = 600, H = 400, cx = 300, cy = 160;
+    const svg = d3.select(box).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('preserveAspectRatio', 'xMidYMid meet');
+    const ring = (k, ox, oy) => {
+      const pts = d3.range(0, 2 * Math.PI + 0.001, Math.PI / 48).map((a) => {
+        const r = 22 + k * 15 + 9 * Math.sin(3 * a + k * 0.55) + 6 * Math.cos(5 * a - k * 0.3) + 4 * Math.sin(7 * a + k);
+        return [ox + r * Math.cos(a) * 1.25, oy + r * Math.sin(a)];
+      });
+      return d3.line().curve(d3.curveCatmullRomClosed)(pts.slice(0, -1));
+    };
+    const g = svg.append('g').attr('fill', 'none');
+    d3.range(1, 15).forEach((k) => g.append('path').attr('d', ring(k, cx + k * 3, cy + k * 2)).attr('stroke', k < 5 ? dash.colors[7] : 'var(--color-fg-muted)').attr('stroke-opacity', k < 5 ? 0.55 : 0.22).attr('stroke-width', k === 3 ? 1.3 : 0.8));
+    svg.append('circle').attr('cx', cx - 10).attr('cy', cy - 6).attr('r', 3.5).attr('fill', dash.colors[7]);
+  }
+
+  // ---------- nav: current section ----------
+  const navBtns = [...$$('.pc-nav button')];
+  const setCur = (id) => navBtns.forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === id)));
+  setCur('intro');
+  try {
+    const io = new IntersectionObserver((ents) => {
+      const vis = ents.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (vis) setCur(vis.target.id);
+    }, { root: document, rootMargin: '-90px 0px -60% 0px' });
+    navBtns.forEach((b) => { const el = document.getElementById(b.dataset.go); if (el) io.observe(el); });
+  } catch (e) { /* no observer: the first item stays marked */ }
+
+  // ---------- headline ----------
+  function drawTop() {
+    const pr = T('professioni');
+    const a = $('.pc-top-prof'), n = $('.pc-top-n');
+    setSrc(a, pr.id); setSrc(n, pr.id);
+    const top = pr.rows.filter((r) => r.livello === '5 cifre').sort((x, y) => Number(y.annunci) - Number(x.annunci))[0];
+    if (top) {
+      a.dataset.where = n.dataset.where = 'tabella=professioni&chiave=' + enc(top.chiave);
+      a.textContent = top.professione; n.textContent = nf.format(Number(top.annunci));
+      a.classList.remove('dash-skeleton'); n.classList.remove('dash-skeleton');
+    } else { a.textContent = '—'; n.textContent = '—'; }
+    const c = T('categorie');
+    const m = $('.pc-top-area'), q = $('.pc-top-area-q');
+    setSrc(m, c.id); setSrc(q, c.id);
+    const r = c.rows.filter((x) => x.cp === 'tutte' && x.tipo === 'Hard skill' && x.livello_cat === 'macro').sort((x, y) => Number(y.annunci) - Number(x.annunci))[0];
+    if (r) {
+      m.dataset.where = q.dataset.where = 'tabella=categorie&provincia=' + enc(PRV()) + '&cp=tutte&tipo=Hard skill&livello_cat=macro&macro=' + enc(r.macro);
+      m.textContent = r.macro; q.textContent = pfx(Number(r.quota));
+      m.classList.remove('dash-skeleton'); q.classList.remove('dash-skeleton');
+    } else { m.textContent = '—'; q.textContent = '—'; }
+  }
+
+  // ---------- territory ----------
+  const regEl = $('#regioni-bars'), provEl = $('#province-bars');
+  function drawTerritorio() {
+    const r = dash.data('per_regione');
+    const reg = REG(), pv = PRV();
+    if (r.status === 'error') fail(regEl);
+    else if (r.status !== 'ok') clearEl(regEl);
+    else drawBars(regEl, r.data.map((x) => ({ key: x.regione, on: x.regione === reg, label: x.regione, v: x.annunci, text: nf.format(x.annunci) + ' · ' + pfx(x.quota) })), {
+      color: dash.colors[0],
+      onClick: (x) => dash.setParams({ regione: reg === x.key ? null : x.key, provincia: null, gruppo: null }),
+      dimmed: (x) => reg !== 'Tutte' && reg !== x.key,
+    });
+    $('.pc-prov-title').textContent = reg !== 'Tutte' ? 'Province: ' + reg : 'Le 20 province con più annunci';
+    const t = dash.data('territorio');
+    if (t.status === 'error') return fail(provEl);
+    if (t.status !== 'ok') return clearEl(provEl);
+    const area = t.data.filter((x) => reg === 'Tutte' || x.regione === reg);
+    const tot = area.reduce((s, x) => s + Number(x.annunci), 0);
+    let rows = area.filter((x) => x.provincia !== 'Non indicata').sort((a, b) => Number(b.annunci) - Number(a.annunci));
+    if (reg === 'Tutte') rows = rows.slice(0, 20);
+    if (!rows.length) return emptyMsg(provEl, 'Nessuna provincia indicata per questa regione.');
+    drawBars(provEl, rows.map((x) => ({ key: x.provincia, reg: x.regione, on: x.provincia === pv, label: x.provincia + (reg !== 'Tutte' ? '' : ' (' + x.regione + ')'), v: Number(x.annunci), text: nf.format(Number(x.annunci)) + ' · ' + pfx(Number(x.annunci) / tot) })), {
+      color: dash.colors[0],
+      onClick: (x) => dash.setParams({ regione: x.reg, provincia: pv === x.key ? null : x.key, gruppo: null }),
+      dimmed: (x) => pv !== 'Tutte' && pv !== x.key,
+    });
+  }
+
+  // ---------- level toggle ----------
+  $$('.pc-seg-lvl button').forEach((b) => b.addEventListener('click', () => {
+    if (P().livello !== b.dataset.lvl) dash.setParams({ livello: b.dataset.lvl, cp: 'tutte', gruppo: null });
+  }));
+  const drawSeg = () => $$('.pc-seg-lvl button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lvl === P().livello)));
+
+  // ---------- groups ----------
+  const gruppiEl = $('#gruppi-bars');
+  function drawGruppi() {
+    const g = T('gruppi'); setSrc(gruppiEl, g.id);
+    if (g.status === 'error') return fail(gruppiEl);
+    if (g.status !== 'ok') return clearEl(gruppiEl);
+    const { livello, gruppo } = P();
+    const rows = g.rows.filter((r) => r.livello === livello).sort((a, b) => a.gruppo.localeCompare(b.gruppo));
+    if (!rows.length) return emptyMsg(gruppiEl, 'Nessun annuncio nell\'area.');
+    drawBars(gruppiEl, rows.map((r) => ({ key: r.gruppo, label: r.gruppo + ' · ' + r.gruppo_nome, v: Number(r.annunci), text: nf.format(Number(r.annunci)) + ' (' + r.professioni + ')' })), {
+      color: dash.colors[3],
+      onClick: (x) => dash.setParams({ gruppo: gruppo === x.key ? null : x.key }),
+      dimmed: (x) => gruppo && gruppo !== x.key,
+    });
+  }
+
+  // ---------- professions table ----------
+  const table = $('.pc-table'), tbody = table.querySelector('tbody'), search = $('.pc-search'), chip = $('.pc-gruppo-chip');
+  const NUM = new Set(['annunci', 'aziende', 'hard_medie', 'soft_medie']);
+  let sortK = 'annunci', sortDir = -1, titFull = null, titFullSrc = null;
+  table.querySelectorAll('th button').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.k;
+    if (sortK === k) sortDir = -sortDir; else { sortK = k; sortDir = NUM.has(k) ? -1 : 1; }
+    drawTable();
+  }));
+  search.addEventListener('input', () => drawTable());
+  chip.addEventListener('click', () => dash.setParams({ gruppo: null }));
+  tbody.addEventListener('click', (e) => {
+    const tr = e.target.closest('tr[data-cp]');
+    if (!tr) return;
+    dash.setParams({ cp: tr.dataset.cp });
+    go('competenze');
+  });
+  function drawTable() {
+    const pr = T('professioni'); setSrc(table, pr.id);
+    const tf = dash.data('titoli');
+    if (tf.status === 'ok' && titFullSrc !== tf.data) {
+      titFull = new Map(); titFullSrc = tf.data;
+      for (const r of tf.data) titFull.set(r.cp, (titFull.get(r.cp) || '') + ' ' + r.titoli + ' ' + r.altri_esempi);
+    }
+    table.querySelectorAll('th').forEach((th) => {
+      const k = th.querySelector('button').dataset.k;
+      if (k === sortK) th.setAttribute('aria-sort', sortDir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+    });
+    if (pr.status !== 'ok') {
+      const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10;
+      if (pr.status === 'error') td.append(failNode()); else td.className = 'dash-skeleton';
+      tr.append(td); tbody.replaceChildren(tr); return;
+    }
+    const { livello, gruppo, cp } = P();
+    const all = pr.rows.filter((r) => r.livello === livello);
+    const gr = all.find((r) => r.gruppo === gruppo);
+    chip.hidden = !gruppo;
+    chip.textContent = gruppo ? 'Gruppo ' + gruppo + (gr ? ' · ' + gr.gruppo_nome : '') + '  ×' : '';
+    const q = search.value.trim().toLowerCase();
+    let rows = all.filter((r) => (!gruppo || r.gruppo === gruppo) && (!q || (r.professione + ' ' + r.codice + ' ' + r.cp + ' ' + r.hard_principale + ' ' + r.soft_principale + ' ' + r.area_principale + ' ' + r.titoli_principali + ' ' + ((titFull && titFull.get(r.cp)) || '')).toLowerCase().includes(q)));
+    rows = rows.slice().sort((a, b) => (NUM.has(sortK) ? Number(a[sortK]) - Number(b[sortK]) : String(a[sortK]).localeCompare(String(b[sortK]), 'it')) * sortDir);
+    const max = Math.max(1, ...all.map((r) => Number(r.annunci)));
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.chiave; tr.dataset.cp = r.cp;
+      if (r.cp === cp) tr.className = 'pc-sel';
+      const c = (txt, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; return td; };
+      const tdA = document.createElement('td'); tdA.className = 'pc-num';
+      const bar = document.createElement('span'); bar.className = 'pc-cellbar'; bar.style.width = (40 * Number(r.annunci) / max) + 'px';
+      tdA.append(bar, document.createTextNode(nf.format(Number(r.annunci))));
+      tr.append(c(r.codice, 'pc-code'), c(r.professione), c(r.titoli_principali, 'pc-titoli-cell'), tdA, c(nf.format(Number(r.aziende)), 'pc-num pc-hide-narrow'),
+        c(nf1.format(Number(r.hard_medie)), 'pc-num pc-hide-narrow'), c(nf1.format(Number(r.soft_medie)), 'pc-num pc-hide-narrow'),
+        c(r.area_principale, 'pc-hide-narrow'), c(r.hard_principale, 'pc-hide-narrow'), c(r.soft_principale, 'pc-hide-narrow'));
+      return tr;
+    }));
+    if (!rows.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 10; td.className = 'pc-empty'; td.textContent = all.length ? 'Nessuna professione corrisponde alla ricerca.' : 'Nessun annuncio nell\'area.'; tr.append(td); tbody.append(tr); }
+  }
+
+  // ---------- profession picker ----------
+  const select = $('.pc-select');
+  let pickKey = null;
+  select.addEventListener('change', () => dash.setParams({ cp: select.value || 'tutte' }));
+  // the chosen profession's row in the area, or null
+  const profRow = () => { const { cp } = P(); return cp === 'tutte' ? null : T('professioni').rows.find((x) => x.cp === cp) || null; };
+  function drawPicker() {
+    const pr = T('professioni'); setSrc(select, pr.id);
+    const { livello, cp } = P();
+    const key = pr.id + '|' + PRV() + '|' + livello + '|' + pr.status;
+    if (pickKey !== key) {
+      const opts = [new Option('Tutte le professioni', 'tutte')];
+      pr.rows.filter((r) => r.livello === livello).sort((a, b) => a.cp.localeCompare(b.cp)).forEach((r) => opts.push(new Option(r.professione + ' (' + r.codice + ', ' + nf.format(Number(r.annunci)) + ')', r.cp)));
+      if (cp !== 'tutte' && !opts.some((o) => o.value === cp)) opts.push(new Option('Professione scelta: nessun annuncio nell\'area', cp));
+      select.replaceChildren(...opts);
+      pickKey = key;
+    }
+    if (![...select.options].some((o) => o.value === cp)) select.append(new Option('Professione scelta: nessun annuncio nell\'area', cp));
+    select.value = cp;
+    const r = profRow();
+    $('.pc-info-all').hidden = cp !== 'tutte';
+    $('.pc-info-one').hidden = !r;
+    $('.pc-info-none').hidden = cp === 'tutte' || !!r || pr.status !== 'ok';
+    const n = $('.pc-info-n'), code = $('.pc-info-code');
+    setSrc(n, pr.id); setSrc(code, pr.id);
+    if (r) {
+      n.dataset.where = code.dataset.where = 'tabella=professioni&chiave=' + enc(r.chiave);
+      n.textContent = nf.format(Number(r.annunci)); code.textContent = r.codice;
+    }
+  }
+
+  // ---------- titles (national) ----------
+  const titEl = $('.pc-titoli-body');
+  const dotted = (cp) => cp.split('').join('.');
+  function drawTitoli() {
+    const d = dash.data('titoli');
+    const { cp } = P();
+    $('.pc-titoli-note').hidden = cp === 'tutte';
+    if (d.status === 'error') return fail(titEl);
+    if (d.status !== 'ok') return clearEl(titEl);
+    if (cp === 'tutte') return emptyMsg(titEl, 'Scegli una professione dal menu o dalla tabella per vedere i titoli con cui compare negli annunci.');
+    const rows = d.data.filter((r) => r.cp === cp).sort((a, b) => Number(b.annunci_profilo) - Number(a.annunci_profilo));
+    if (!rows.length) return emptyMsg(titEl, 'Nessun titolo disponibile per questa professione.');
+    titEl.classList.remove('dash-skeleton');
+    titEl.replaceChildren(...rows.map((r) => {
+      const g = document.createElement('div'); g.className = 'pc-tgroup';
+      if (r.livello === '4 cifre') {
+        const h = document.createElement('div'); h.className = 'pc-tgroup-h'; h.textContent = r.profilo + ' ';
+        const s = document.createElement('span'); s.textContent = dotted(r.cp5) + ' · ' + nf.format(Number(r.annunci_profilo)) + ' annunci in Italia'; h.append(s); g.append(h);
+      }
+      const chips = document.createElement('div'); chips.className = 'pc-chips';
+      (r.titoli ? r.titoli.split(' | ') : []).forEach((x) => chips.append(Object.assign(document.createElement('span'), { className: 'pc-tag', textContent: x })));
+      g.append(chips);
+      const k = Number(r.altri_profili);
+      if (k) g.append(Object.assign(document.createElement('p'), { className: 'pc-altri', textContent: 'Altri ' + nf.format(k) + (k === 1 ? ' profilo meno frequente' : ' profili meno frequenti') + (r.altri_esempi ? ', tra cui: ' + r.altri_esempi : '') }));
+      return g;
+    }));
+  }
+
+  // ---------- skills for the profession in the area ----------
+  const catMap = () => { const c = dash.data('catalogo_competenze'); return new Map(c.status === 'ok' ? c.data.map((r) => [r.competenza, r]) : []); };
+  const catLabel = (r) => (!r || r.tipo === 'Soft skill' ? '' : r.macro + ' › ' + r.sotto);
+  const tipoColor = { 'Hard skill': 0, 'Soft skill': 1, 'Opzionale': 2 };
+  // message when the profession has no ranking in this area
+  const noRankMsg = () => {
+    const r = profRow();
+    if (!r) return 'Nessun annuncio di questa professione nell\'area.';
+    return 'Solo ' + nf.format(Number(r.annunci)) + ' annunci di questa professione nell\'area: le classifiche sono calcolate da ' + MINP + ' annunci in su. Scegli un\'area più ampia.';
+  };
+  function drawSkills() {
+    const c = T('competenze'); const cm = catMap(); const { cp } = P();
+    const limit = REG() === 'Tutte' || cp === 'tutte' ? 15 : 10;
+    $('.pc-skills-note').textContent = 'Quota di annunci dell\'area che citano ciascuna competenza. ' + (cp === 'tutte' ? 'Per tutte le professioni sono mostrate le 15 più frequenti per tipo.' : 'Per una singola professione sono mostrate le ' + limit + ' più frequenti per tipo.');
+    for (const el of $$('.pc-skills')) {
+      setSrc(el, c.id + ' catalogo_competenze');
+      if (c.status === 'error') { fail(el); continue; }
+      if (c.status !== 'ok') { clearEl(el); continue; }
+      const t = el.dataset.tipo;
+      const mine = c.rows.filter((r) => r.cp === cp);
+      if (!mine.length) { emptyMsg(el, cp === 'tutte' ? 'Nessun annuncio nell\'area.' : noRankMsg()); continue; }
+      const items = mine.filter((r) => r.tipo === t).sort((a, b) => Number(b.annunci) - Number(a.annunci)).slice(0, 15)
+        .map((r) => ({ label: r.competenza, sub: catLabel(cm.get(r.competenza)), v: Number(r.quota), text: pfx(Number(r.quota)) + ' · ' + nf.format(Number(r.annunci)) }));
+      if (!items.length) { emptyMsg(el, 'Nessuna competenza di questo tipo negli annunci.'); continue; }
+      drawBars(el, items, { color: dash.colors[tipoColor[t]] });
+    }
+  }
+
+  // ---------- areas of competence ----------
+  const areeEl = $('#aree-bars'), sottoEl = $('#sotto-bars'), askEl = $('#area-skills'), racEl = $('#raccordo-bars');
+  $$('.pc-seg-area button').forEach((b) => b.addEventListener('click', () => {
+    if (P().tipo_area !== b.dataset.ta) dash.setParams({ tipo_area: b.dataset.ta, area: null });
+  }));
+  function drawAree() {
+    const { cp, tipo_area, area } = P();
+    $$('.pc-seg-area button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ta === tipo_area)));
+    const prow = profRow(), pEl = $('.pc-area-prof');
+    setSrc(pEl, T('professioni').id);
+    $('.pc-area-all').hidden = cp !== 'tutte'; pEl.hidden = cp === 'tutte';
+    if (prow) { pEl.dataset.where = 'tabella=professioni&chiave=' + enc(prow.chiave); pEl.textContent = prow.professione; }
+    else if (cp !== 'tutte') { pEl.removeAttribute('data-where'); pEl.textContent = 'la professione scelta'; }
+    $('.pc-aree-note').textContent = tipo_area === 'Opzionale' ? 'Classificazione delle competenze opzionali' : 'Classificazione delle hard skill';
+    $('.pc-raccordo').hidden = tipo_area !== 'Hard skill';
+    const col = dash.colors[tipo_area === 'Opzionale' ? 2 : 0];
+    const d = T('categorie'); setSrc(areeEl, d.id); setSrc(sottoEl, d.id);
+    let sel = null;
+    if (d.status === 'error') { fail(areeEl); fail(sottoEl); }
+    else if (d.status !== 'ok') { clearEl(areeEl); clearEl(sottoEl); }
+    else {
+      const rows = d.rows.filter((r) => r.cp === cp && r.tipo === tipo_area);
+      const mac = rows.filter((r) => r.livello_cat === 'macro').sort((a, b) => Number(b.annunci) - Number(a.annunci));
+      sel = mac.some((r) => r.macro === area) ? area : (mac[0] ? mac[0].macro : null);
+      const none = cp !== 'tutte' && !d.rows.some((r) => r.cp === cp);
+      if (!mac.length) emptyMsg(areeEl, none ? noRankMsg() : 'Nessuna competenza di questo tipo negli annunci.');
+      else drawBars(areeEl, mac.map((r) => ({ key: r.macro, on: r.macro === sel, label: r.macro, v: Number(r.quota), text: pfx(Number(r.quota)) + ' · ' + nf.format(Number(r.annunci)) })), {
+        color: col, onClick: (x) => dash.setParams({ area: x.key }), dimmed: (x) => x.key !== sel,
+      });
+      $('.pc-area-h').textContent = sel || 'Sottocategorie';
+      const sot = rows.filter((r) => r.livello_cat === 'sotto' && r.macro === sel).sort((a, b) => Number(b.annunci) - Number(a.annunci));
+      if (!sot.length) emptyMsg(sottoEl, sel ? 'Nessuna sottocategoria.' : 'Nessuna area da mostrare.');
+      else drawBars(sottoEl, sot.map((r) => ({ label: r.sotto, v: Number(r.quota), text: pfx(Number(r.quota)) + ' · ' + nf.format(Number(r.annunci)) })), { color: col });
+    }
+    const c = T('competenze'), k = dash.data('catalogo_competenze');
+    const bad = c.status === 'error' || k.status === 'error', wait = c.status !== 'ok' || k.status !== 'ok';
+    $('.pc-area-skills-note').textContent = cp === 'tutte' ? 'Le 15 più citate, quota sugli annunci dell\'area' : 'Quelle dell\'area tra le più citate per tipo nella professione';
+    for (const [el, filt] of [[askEl, (r, m) => r.tipo === tipo_area && m.macro === sel], [racEl, (r, m) => r.tipo === 'Opzionale' && m.area_raccordo === sel]]) {
+      setSrc(el, c.id + ' catalogo_competenze');
+      if (bad) { fail(el); continue; }
+      if (wait) { clearEl(el); continue; }
+      if (!sel) { emptyMsg(el, 'Nessuna area scelta.'); continue; }
+      const cm = new Map(k.data.map((r) => [r.competenza, r]));
+      const items = c.rows.filter((r) => r.cp === cp && cm.has(r.competenza) && filt(r, cm.get(r.competenza)))
+        .sort((a, b) => Number(b.annunci) - Number(a.annunci)).slice(0, 15)
+        .map((r) => ({ label: r.competenza, sub: el === racEl ? catLabel(cm.get(r.competenza)) : cm.get(r.competenza).sotto, v: Number(r.quota), text: pfx(Number(r.quota)) + ' · ' + nf.format(Number(r.annunci)) }));
+      if (!items.length) emptyMsg(el, el === racEl ? 'Nessuna opzionale collegata a quest\'area negli annunci.' : 'Nessuna competenza di quest\'area tra quelle mostrate.');
+      else drawBars(el, items, { color: el === racEl ? dash.colors[2] : col });
+    }
+  }
+
+  // ---------- skill lookup ----------
+  const skSel = $('.pc-skill-select');
+  let skKey = null;
+  skSel.addEventListener('change', () => dash.setParams({ skill: skSel.value }));
+  const chiEl = $('#chi-cerca-bars');
+  function drawSkillLookup() {
+    const c = T('competenze'); const { skill } = P(); const cm = catMap();
+    setSrc(skSel, c.id + ' catalogo_competenze');
+    const nEl = $('.pc-skill-n'), qEl = $('.pc-skill-q');
+    setSrc(nEl, c.id); setSrc(qEl, c.id);
+    const tot = c.rows.filter((r) => r.cp === 'tutte');
+    const key = c.id + '|' + PRV() + '|' + c.status + '|' + dash.data('catalogo_competenze').status;
+    if (c.status === 'ok' && skKey !== key) {
+      const gkey = (r) => (r.tipo === 'Soft skill' ? 'Soft skill' : (r.tipo === 'Opzionale' ? 'Opzionali · ' : 'Hard skill · ') + ((cm.get(r.competenza) || {}).macro || 'Altro'));
+      const byG = d3.group(tot.slice().sort((a, b) => Number(b.annunci) - Number(a.annunci)), gkey);
+      const order = [...byG.keys()].sort((a, b) => { const o = (x) => (x.startsWith('Hard') ? 0 : x.startsWith('Soft') ? 1 : 2); return o(a) - o(b) || a.localeCompare(b, 'it'); });
+      skSel.replaceChildren(...order.map((g) => {
+        const og = document.createElement('optgroup'); og.label = g;
+        byG.get(g).forEach((r) => og.append(new Option(r.competenza + ' (' + nf.format(Number(r.annunci)) + ')', r.competenza)));
+        return og;
+      }));
+      skKey = key;
+    }
+    if (c.status === 'ok' && ![...skSel.options].some((o) => o.value === skill)) skSel.append(new Option(skill + ' (nessun annuncio nell\'area)', skill));
+    skSel.value = skill;
+    const row = tot.find((r) => r.competenza === skill);
+    if (row) {
+      nEl.dataset.where = qEl.dataset.where = 'tabella=competenze&provincia=' + enc(PRV()) + '&cp=tutte&competenza=' + enc(skill);
+      nEl.textContent = nf.format(Number(row.annunci)); qEl.textContent = pfx(Number(row.quota));
+    } else { nEl.removeAttribute('data-where'); qEl.removeAttribute('data-where'); nEl.textContent = c.status === 'ok' ? '0' : '—'; qEl.textContent = c.status === 'ok' ? '0%' : '—'; }
+    const crow = cm.get(skill), soft = !!crow && crow.tipo === 'Soft skill';
+    const mEl = $('.pc-skill-mac'), sEl = $('.pc-skill-sot');
+    mEl.dataset.where = sEl.dataset.where = 'competenza=' + enc(skill);
+    mEl.textContent = crow ? crow.macro : '—'; sEl.textContent = crow ? crow.sotto : '—';
+    sEl.hidden = $('.pc-skill-sep').hidden = soft;
+    const nat = REG() === 'Tutte';
+    $('.pc-chi-h').textContent = nat ? 'Le 10 professioni (5 cifre) che la citano di più' : 'Le 5 professioni (5 cifre) che la citano di più nell\'area';
+    const d = T('competenza_professioni'); setSrc(chiEl, d.id);
+    if (d.status === 'error') return fail(chiEl);
+    if (d.status !== 'ok') return clearEl(chiEl);
+    const names = new Map(T('professioni').rows.map((r) => [r.cp, r]));
+    const rows = d.rows.filter((r) => r.competenza === skill).sort((a, b) => Number(b.annunci) - Number(a.annunci));
+    if (!rows.length) return emptyMsg(chiEl, row ? 'La competenza compare in meno di 5 annunci dell\'area: classifica non calcolata.' : 'Nessun annuncio dell\'area cita questa competenza.');
+    drawBars(chiEl, rows.map((r) => { const p = names.get(r.cp) || {}; return { key: r.cp, label: (p.professione || r.cp) + ' (' + (p.codice || r.cp) + ')', v: Number(r.quota_della_competenza),
+      text: nf.format(Number(r.annunci)) + ' · ' + pfx(Number(r.quota_della_competenza)) + ' (' + pfx(Number(r.quota_della_professione)) + ')' }; }), {
+      color: dash.colors[tipoColor[rows[0].tipo]],
+      onClick: (x) => { dash.setParams({ livello: '5 cifre', cp: x.key, gruppo: null }); go('competenze'); },
+    });
+  }
+
+  // ---------- contracts ----------
+  function drawContratti() {
+    const d = dash.data('contratti');
+    for (const el of $$('.pc-dim-bars')) {
+      if (d.status === 'error') { fail(el); continue; }
+      if (d.status !== 'ok') { clearEl(el); continue; }
+      const rows = d.data.filter((r) => r.regione === REG() && r.provincia === PRV() && r.dimensione === el.dataset.dim).sort((a, b) => Number(a.ordine) - Number(b.ordine));
+      drawBars(el, rows.map((r) => ({ label: r.voce, v: Number(r.quota), text: nf.format(Number(r.annunci)) + ' · ' + pfx(Number(r.quota)) })), { color: dash.colors[4], max: 1 });
+    }
+  }
+
+  // ---------- daily chart ----------
+  const chartEl = $('#giorni-chart');
+  $('.pc-lg0').style.setProperty('--sw', dash.colors[0]);
+  $('.pc-lg1').style.setProperty('--sw', dash.colors[1]);
+  function drawDaily() {
+    const d = dash.data('giornaliero');
+    if (d.status === 'error') return fail(chartEl);
+    if (d.status !== 'ok') return clearEl(chartEl);
+    chartEl.classList.remove('dash-skeleton');
+    chartEl.replaceChildren();
+    const rows = d.data.filter((r) => r.regione === REG() && r.provincia === PRV() && r.data >= '2026-09-01').map((r) => ({ data: r.data, indeed: Number(r.indeed), linkedin: Number(r.linkedin), totale: Number(r.totale) })).sort((a, b) => a.data.localeCompare(b.data));
+    if (!rows.length) return emptyMsg(chartEl, 'Nessun annuncio dal 1° settembre nell\'area.');
+    const byDay = new Map(rows.map((r) => [r.data, r]));
+    const days = [];
+    const last = rows[rows.length - 1].data;
+    for (let t = new Date('2026-09-01T00:00:00Z'); t.toISOString().slice(0, 10) <= last; t = new Date(t.getTime() + 864e5)) {
+      const k = t.toISOString().slice(0, 10);
+      days.push(byDay.get(k) || { data: k, indeed: 0, linkedin: 0, totale: 0 });
+    }
+    const W = Math.max(280, chartEl.clientWidth), H = 240;
+    const svg = d3.select(chartEl).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).style('display', 'block');
+    const y = d3.scaleLinear([0, d3.max(days, (r) => r.totale) || 1], [0, 0]).nice();
+    const probe = svg.append('text').attr('font-size', 12).text(nf.format(y.domain()[1]));
+    const ml = probe.node().getComputedTextLength() + 10; probe.remove();
+    const m = { t: 8, r: 8, b: 24, l: ml };
+    y.range([H - m.b, m.t]);
+    const x = d3.scaleBand(days.map((r) => r.data), [m.l, W - m.r]).paddingInner(0.2);
+    const ticks = y.ticks(4).filter((v) => Number.isInteger(v));
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', (v) => y(v)).attr('y2', (v) => y(v)).attr('stroke', 'var(--cds-chart-grid)').attr('stroke-width', 1);
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (v) => y(v)).attr('dy', '0.32em').attr('text-anchor', 'end').attr('font-size', 12).attr('fill', 'var(--color-fg-muted)').text((v) => nf.format(v));
+    const bw = x.bandwidth();
+    const rx = Math.min(3, bw / 2);
+    const g = svg.append('g');
+    g.selectAll('rect.i').data(days).join('rect').attr('x', (r) => x(r.data)).attr('width', bw).attr('y', (r) => y(r.indeed)).attr('height', (r) => y(0) - y(r.indeed)).attr('fill', dash.colors[0]);
+    g.selectAll('rect.l').data(days).join('rect').attr('x', (r) => x(r.data)).attr('width', bw).attr('y', (r) => y(r.totale)).attr('height', (r) => y(r.indeed) - y(r.totale)).attr('fill', dash.colors[1]).attr('rx', rx);
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', 'var(--cds-chart-axis)');
+    const probe2 = svg.append('text').attr('font-size', 12).text('30 set');
+    const lw = probe2.node().getComputedTextLength() + 8; probe2.remove();
+    const wstep = Math.max(1, Math.ceil(lw / (x.step() * 7)));
+    const mondays = days.filter((r) => new Date(r.data + 'T00:00:00Z').getUTCDay() === 1);
+    const labs = mondays.filter((_, i) => i % wstep === 0).filter((r) => x(r.data) + bw / 2 - lw / 2 >= 0 && x(r.data) + bw / 2 + lw / 2 <= W);
+    svg.append('g').selectAll('text').data(labs).join('text').attr('x', (r) => x(r.data) + bw / 2).attr('y', H - 6).attr('text-anchor', 'middle').attr('font-size', 12).attr('fill', 'var(--color-fg-muted)').text((r) => fmtDay(r.data));
+    const tip = document.createElement('div'); tip.className = 'pc-tip'; tip.hidden = true; chartEl.append(tip);
+    const hl = svg.append('rect').attr('fill', 'none').attr('stroke', 'var(--color-fg)').attr('stroke-width', 1).attr('rx', rx).attr('visibility', 'hidden');
+    svg.append('g').selectAll('rect').data(days).join('rect').attr('x', (r) => x(r.data) - (x.step() - bw) / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.b - m.t).attr('fill', 'transparent')
+      .on('pointerenter pointermove', (ev, r) => {
+        hl.attr('x', x(r.data) - 1).attr('width', bw + 2).attr('y', y(r.totale) - 1).attr('height', Math.max(0, y(0) - y(r.totale)) + 2).attr('visibility', r.totale ? 'visible' : 'hidden');
+        tip.replaceChildren();
+        const h = document.createElement('div'); h.className = 'pc-tip-h'; h.textContent = fmtDayLong(r.data) + ' · ' + nf.format(r.totale) + ' annunci';
+        tip.append(h);
+        [['Indeed', r.indeed, dash.colors[0]], ['LinkedIn', r.linkedin, dash.colors[1]]].forEach(([n, v, col]) => {
+          const line = document.createElement('div'); const sw = document.createElement('i'); sw.style.background = col;
+          line.append(sw, document.createTextNode(n + ': ' + nf.format(v))); tip.append(line);
+        });
+        tip.hidden = false;
+        const box = chartEl.getBoundingClientRect();
+        const scale = box.width / W;
+        let left = (x(r.data) + bw / 2) * scale + 10;
+        if (left + tip.offsetWidth > box.width) left = (x(r.data) + bw / 2) * scale - tip.offsetWidth - 10;
+        tip.style.left = Math.max(0, left) + 'px';
+        tip.style.top = Math.max(0, y(r.totale) * scale - tip.offsetHeight - 6) + 'px';
+      })
+      .on('pointerleave', () => { tip.hidden = true; hl.attr('visibility', 'hidden'); });
+  }
+
+  const safe = (fn) => { try { fn(); } catch (e) { console.error(e); } };
+  let linked = false;
+  dash.onData(() => {
+    [drawContour, drawFilter, fillPan, drawMini, drawTop, drawTerritorio, drawSeg, drawGruppi, drawTable, drawPicker, drawTitoli, drawSkills, drawAree, drawSkillLookup, drawContratti, drawDaily].forEach(safe);
+    if (!linked && T('professioni').status === 'ok') {
+      linked = true;
+      const named = location.hash && document.getElementById(location.hash.slice(1));
+      if (named && root.contains(named)) named.scrollIntoView();
+    }
+  });
+})();
+</script>
+
+</div>
+</body>
+</html>
