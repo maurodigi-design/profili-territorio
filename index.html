@@ -100,11 +100,11 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .pc-area-info b { font-weight: 600; color: var(--color-fg); }
 
 /* ---------- bars: label | bar + value ---------- */
-.pc-bars { display: flex; flex-direction: column; gap: 9px; min-height: 6rem; }
+.pc-bars { display: flex; flex-direction: column; gap: 10px; min-height: 6rem; container-type: inline-size; }
 .pc-bar { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); column-gap: 12px; align-items: center; font-size: 15px; border-radius: 6px; }
 .pc-bar-lab { min-width: 0; text-align: right; }
-.pc-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-bar-sub { font-size: 12.5px; color: var(--color-fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.pc-bar-label { overflow-wrap: anywhere; line-height: 1.25; }
+.pc-bar-sub { font-size: 12.5px; color: var(--color-fg-muted); line-height: 1.25; overflow-wrap: anywhere; margin-top: 1px; }
 .pc-bar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pc-bar-fill { height: 14px; border-radius: 2px; flex: none; min-width: 2px; }
 .pc-bar-val { color: var(--color-fg-muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -112,8 +112,13 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); }
 .pc-bar.pc-click { cursor: pointer; }
 .pc-bar.pc-click:hover .pc-bar-label { text-decoration: underline; text-underline-offset: 3px; }
 .pc-bar.pc-dim { opacity: .38; }
+/* nelle schede strette il nome va sopra la barra e usa tutta la larghezza */
+@container (max-width: 480px) {
+  .pc-bar { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  .pc-bar-lab { text-align: left; }
+}
 @media (max-width: 520px) {
-  .pc-bar { grid-template-columns: minmax(0, 1fr); row-gap: 3px; }
+  .pc-bar { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
   .pc-bar-lab { text-align: left; }
 }
 
